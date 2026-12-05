@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { ResendConfirmationForm } from "./resend-confirmation-form"
 
 export default function AuthCodeErrorPage() {
   return (
@@ -8,9 +9,10 @@ export default function AuthCodeErrorPage() {
           We couldn&apos;t finish signing you in
         </h1>
         <p className="text-sm leading-6 text-muted-foreground">
-          The confirmation link is invalid or has expired. Request a new one
-          from the sign-in page.
+          The sign-in or confirmation link is invalid or has expired. If you signed
+          up by email, request a new confirmation link below.
         </p>
+        <ResendConfirmationForm />
         <Link
           href="/sign-in"
           className="inline-flex h-11 items-center justify-center rounded-xl bg-foreground px-4 text-sm font-medium text-background"

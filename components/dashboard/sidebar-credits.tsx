@@ -5,7 +5,7 @@ import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Coins01Icon } from "@hugeicons/core-free-icons"
 
-import { Progress, ProgressIndicator, ProgressTrack } from "@/components/ui/progress"
+import { Progress } from "@/components/ui/progress"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar"
 
 export function SidebarCredits() {
@@ -20,15 +20,14 @@ export function SidebarCredits() {
     return (
       <SidebarMenu>
         <SidebarMenuItem>
-          <Link href="/dashboard/billing" className="block">
-            <SidebarMenuButton
-              tooltip={`Credits remaining: ${remainingCredits}/${totalCredits}`}
-              className="justify-center hover:bg-primary/20"
-            >
-              <HugeiconsIcon icon={Coins01Icon} strokeWidth={2} className="text-primary" />
-              <span className="sr-only">Credits</span>
-            </SidebarMenuButton>
-          </Link>
+          <SidebarMenuButton
+            render={<Link href="/dashboard/billing" />}
+            tooltip={`Credits remaining: ${remainingCredits}/${totalCredits}`}
+            className="justify-center hover:bg-primary/20"
+          >
+            <HugeiconsIcon icon={Coins01Icon} strokeWidth={2} className="text-primary" />
+            <span className="sr-only">Credits</span>
+          </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
     )
@@ -54,11 +53,7 @@ export function SidebarCredits() {
         </span>
       </div>
 
-      <Progress value={creditPercent} className="mt-2">
-        <ProgressTrack className="h-1.5 rounded-full bg-neutral-200/80 dark:bg-neutral-800">
-          <ProgressIndicator className="rounded-full bg-primary" />
-        </ProgressTrack>
-      </Progress>
+      <Progress value={creditPercent} aria-label="Credits remaining" className="mt-2" />
 
       <div className="mt-2">
         <Link

@@ -80,6 +80,31 @@ export async function signUp(
   }
 }
 
+export async function resendConfirmation(
+  _previous: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const email = String(formData.get("email") ?? "").trim()
+
+  if (!email) {
+    return { error: "Enter the email address you used to sign up." }
+  }
+
+  const supabase = await createClient()
+  const origin = await getRequestOrigin()
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${origin}/auth/callback?next=/dashboard` },
+  })
+
+  if (error) {
+    return { error: "Could not request a confirmation link. Please try again later." }
+  }
+
+  return { message: "If your account still needs confirmation, check your email for a new link." }
+}
+
 export async function signInWithGoogle(formData: FormData) {
   const next = safeNextPath(formData.get("next"))
   const origin = await getRequestOrigin()
@@ -102,6 +127,13 @@ export async function signInWithGoogle(formData: FormData) {
 
 export async function signOut() {
   const supabase = await createClient()
-  await supabase.auth.signOut()
+  const { error } = await supabase.auth.signOut({ scope: "global" })
+
+  if (error) {
+    const { error: localError } = await supabase.auth.signOut({ scope: "local" })
+    if (localError) {
+      throw new Error("Could not sign out. Please try again.", { cause: localError })
+    }
+  }
   redirect("/sign-in")
 }

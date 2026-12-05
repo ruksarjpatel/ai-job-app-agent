@@ -74,20 +74,22 @@ export function NavUser({ user }: NavUserProps) {
             </div>
           </DropdownMenuTrigger>
           <DropdownMenuContent side={isCollapsed ? "right" : "top"} align="start" sideOffset={8} className="w-56">
-            <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2 px-2 py-1.5 text-left text-xs">
-                <Avatar size="sm">
-                  {user?.avatarUrl ? <AvatarImage src={user.avatarUrl} alt={userDisplayName} /> : null}
-                  <AvatarFallback className="bg-stone-900 font-medium text-xs text-stone-50 dark:bg-stone-100 dark:text-stone-900">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="grid flex-1 text-xs leading-tight">
-                  <span className="truncate font-semibold text-stone-900 dark:text-stone-100">{userDisplayName}</span>
-                  <span className="truncate text-[0.7rem] text-muted-foreground">{userEmail}</span>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="p-0 font-normal">
+                <div className="flex items-center gap-2 px-2 py-1.5 text-left text-xs">
+                  <Avatar size="sm">
+                    {user?.avatarUrl ? <AvatarImage src={user.avatarUrl} alt={userDisplayName} /> : null}
+                    <AvatarFallback className="bg-stone-900 font-medium text-xs text-stone-50 dark:bg-stone-100 dark:text-stone-900">
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="grid flex-1 text-xs leading-tight">
+                    <span className="truncate font-semibold text-stone-900 dark:text-stone-100">{userDisplayName}</span>
+                    <span className="truncate text-[0.7rem] text-muted-foreground">{userEmail}</span>
+                  </div>
                 </div>
-              </div>
-            </DropdownMenuLabel>
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem render={<Link href="/dashboard/profile" />}>
