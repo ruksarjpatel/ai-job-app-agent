@@ -39,6 +39,7 @@ export async function signUp(
   const password = String(formData.get("password") ?? "")
   const confirmPassword = String(formData.get("confirmPassword") ?? "")
   const fullName = String(formData.get("fullName") ?? "").trim()
+  const next = safeNextPath(formData.get("next"))
 
   if (!email || !password) {
     return { error: "Enter your email and password." }
@@ -63,7 +64,7 @@ export async function signUp(
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: `${origin}/auth/callback?next=/dashboard`,
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   })
 
@@ -72,7 +73,7 @@ export async function signUp(
   }
 
   if (data.session) {
-    redirect("/dashboard")
+    redirect(next)
   }
 
   return {
@@ -102,6 +103,9 @@ export async function signInWithGoogle(formData: FormData) {
 
 export async function signOut() {
   const supabase = await createClient()
-  await supabase.auth.signOut()
+  const { error } = await supabase.auth.signOut()
+  if (error) {
+    redirect(`/sign-in?error=${encodeURIComponent(error.message)}`)
+  }
   redirect("/sign-in")
 }

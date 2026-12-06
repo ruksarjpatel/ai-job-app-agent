@@ -1,9 +1,11 @@
 import { Suspense } from "react"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { connection } from "next/server"
 
 import { createClient } from "@/lib/supabase/server"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
+import { OnboardingDialog } from "@/components/dashboard/onboarding-dialog"
 
 function DashboardLayoutFallback() {
   return (
@@ -17,6 +19,7 @@ function DashboardLayoutFallback() {
 }
 
 async function DashboardLayoutLoader({ children }: { children: React.ReactNode }) {
+  await connection()
   const cookieStore = await cookies()
   const sidebarState = cookieStore.get("sidebar_state")?.value
   const defaultOpen = sidebarState === "undefined" ? true : sidebarState === "true"
@@ -31,7 +34,7 @@ async function DashboardLayoutLoader({ children }: { children: React.ReactNode }
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, email, avatar_url")
+    .select("full_name, email, avatar_url, has_onboarded, resume_url")
     .eq("id", userId)
     .maybeSingle()
 
@@ -41,9 +44,12 @@ async function DashboardLayoutLoader({ children }: { children: React.ReactNode }
     avatarUrl: profile?.avatar_url,
   }
 
+  const showOnboarding = !profile?.has_onboarded && !profile?.resume_url
+
   return (
     <DashboardShell defaultOpen={defaultOpen} user={user}>
       {children}
+      <OnboardingDialog open={showOnboarding} />
     </DashboardShell>
   )
 }
@@ -55,4 +61,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </Suspense>
   )
 }
+
+
 

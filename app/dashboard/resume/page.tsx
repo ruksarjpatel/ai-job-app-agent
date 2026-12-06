@@ -1,11 +1,32 @@
+import { Suspense } from "react"
+import { connection } from "next/server"
+import { createClient } from "@/lib/supabase/server"
+import ResumePageClient from "@/components/dashboard/resume-client"
+
+async function ResumePageLoader() {
+  await connection()
+  const supabase = await createClient()
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const userId = claimsData?.claims?.sub
+
+  let resumes = []
+  if (userId) {
+    const { data } = await supabase
+      .from("resumes")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+    resumes = data || []
+  }
+
+  return <ResumePageClient initialResumes={resumes} />
+}
+
 export default function ResumePage() {
   return (
-    <div className="flex h-full min-h-[500px] w-full items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-white/50 p-8 dark:border-stone-800 dark:bg-stone-900/20">
-      <div className="text-center">
-        <p className="text-sm font-medium text-stone-500 dark:text-stone-400">
-          Resume Placeholder Page
-        </p>
-      </div>
-    </div>
+    <Suspense fallback={<div className="p-8 text-xs text-stone-500">Loading resumes...</div>}>
+      <ResumePageLoader />
+    </Suspense>
   )
 }
+
