@@ -1,11 +1,32 @@
+import { Suspense } from "react"
+import { connection } from "next/server"
+import { createClient } from "@/lib/supabase/server"
+import ProfilePageClient from "@/components/dashboard/profile-client"
+
+async function ProfilePageLoader() {
+  await connection()
+  const supabase = await createClient()
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const userId = claimsData?.claims?.sub
+
+  let profile = null
+  if (userId) {
+    const { data } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle()
+    profile = data
+  }
+
+  return <ProfilePageClient initialProfile={profile || {}} />
+}
+
 export default function ProfilePage() {
   return (
-    <div className="flex h-full min-h-[500px] w-full items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-white/50 p-8 dark:border-stone-800 dark:bg-stone-900/20">
-      <div className="text-center">
-        <p className="text-sm font-medium text-stone-500 dark:text-stone-400">
-          Profile Placeholder Page
-        </p>
-      </div>
-    </div>
+    <Suspense fallback={<div className="p-8 text-xs text-stone-500">Loading profile...</div>}>
+      <ProfilePageLoader />
+    </Suspense>
   )
 }
+

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { connection } from "next/server"
 import { AuthForm } from "@/components/auth/auth-form"
 import { safeNextPath } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/server"
@@ -20,6 +21,7 @@ export function AuthFallback() {
 }
 
 export async function AuthScreen({ mode, searchParams }: AuthScreenProps) {
+  await connection()
   const params = await searchParams
   const nextPath = safeNextPath(params.next ?? null)
   const supabase = await createClient()
@@ -80,3 +82,4 @@ export async function AuthScreen({ mode, searchParams }: AuthScreenProps) {
     </div>
   )
 }
+

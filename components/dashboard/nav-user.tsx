@@ -83,7 +83,7 @@ export function NavUser({ user }: NavUserProps) {
                       {initials}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="grid flex-1 text-xs leading-tight">
+                  <div className="grid min-w-0 flex-1 text-xs leading-tight">
                     <span className="truncate font-semibold text-stone-900 dark:text-stone-100">{userDisplayName}</span>
                     <span className="truncate text-[0.7rem] text-muted-foreground">{userEmail}</span>
                   </div>
