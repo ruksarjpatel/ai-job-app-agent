@@ -150,7 +150,7 @@ export function AuthForm({ mode, nextPath, notice, serverError }: AuthFormProps)
       <p className="text-center text-sm text-muted-foreground">
         {isSignUp ? "Already have an account?" : "New to AI Job Agent?"}{" "}
         <Link
-          href={isSignUp ? `/sign-in?next=${encodeURIComponent(nextPath)}` : "/sign-up"}
+          href={`${isSignUp ? "/sign-in" : "/sign-up"}?next=${encodeURIComponent(nextPath)}`}
           className="font-medium text-foreground underline-offset-4 hover:underline"
         >
           {isSignUp ? "Sign in" : "Create an account"}

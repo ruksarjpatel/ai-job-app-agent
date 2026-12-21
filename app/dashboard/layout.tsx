@@ -22,7 +22,7 @@ async function DashboardLayoutLoader({ children }: { children: React.ReactNode }
   await connection()
   const cookieStore = await cookies()
   const sidebarState = cookieStore.get("sidebar_state")?.value
-  const defaultOpen = sidebarState === "undefined" ? true : sidebarState === "true"
+  const defaultOpen = sidebarState === undefined || sidebarState === "true"
 
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()

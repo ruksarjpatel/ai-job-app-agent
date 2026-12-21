@@ -32,21 +32,20 @@ export function NavFooter() {
 
         return (
           <SidebarMenuItem key={item.href}>
-            <Link href={item.href} className="block">
-              <SidebarMenuButton
-                isActive={isActive}
-                tooltip={item.title}
-                className={cn(
-                  "h-10 gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
-                  "hover:bg-primary/20 hover:text-neutral-950 dark:hover:text-white",
-                  isActive &&
-                    "bg-primary/20 font-semibold text-neutral-950 dark:bg-primary/25 dark:text-white"
-                )}
-              >
-                <HugeiconsIcon icon={item.icon} strokeWidth={2} className="size-[18px] shrink-0" />
-                <span>{item.title}</span>
-              </SidebarMenuButton>
-            </Link>
+            <SidebarMenuButton
+              render={<Link href={item.href} />}
+              isActive={isActive}
+              tooltip={item.title}
+              className={cn(
+                "h-10 gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+                "hover:bg-primary/20 hover:text-neutral-950 dark:hover:text-white",
+                isActive &&
+                  "bg-primary/20 font-semibold text-neutral-950 dark:bg-primary/25 dark:text-white"
+              )}
+            >
+              <HugeiconsIcon icon={item.icon} strokeWidth={2} className="size-[18px] shrink-0" />
+              <span>{item.title}</span>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         )
       })}
