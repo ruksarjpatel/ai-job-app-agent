@@ -61,7 +61,7 @@ export function ProfileCompletenessCard({
   const theme = getColorClasses(clamped)
 
   return (
-    <div className="sticky top-6 rounded-2xl border border-neutral-200/80 bg-card p-5 shadow-2xs dark:border-neutral-800">
+    <div className="rounded-2xl border border-neutral-200/80 bg-card p-5 shadow-2xs dark:border-neutral-800">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold text-neutral-950 dark:text-neutral-50">

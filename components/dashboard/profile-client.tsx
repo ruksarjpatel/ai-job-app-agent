@@ -50,72 +50,132 @@ interface ProjectItem {
   link?: string
 }
 
+interface SavedProfileSnapshot {
+  full_name: string
+  email: string
+  phone: string
+  location: string
+  website: string
+  linkedin: string
+  github: string
+  professional_summary: string
+  skills: string[]
+  work_experience: WorkExperienceItem[]
+  education: EducationItem[]
+  projects: ProjectItem[]
+}
+
+function buildSnapshot(source: any): SavedProfileSnapshot {
+  return {
+    full_name: source?.full_name || "",
+    email: source?.email || "",
+    phone: source?.phone || "",
+    location: source?.location || "",
+    website: source?.website || "",
+    linkedin: source?.linkedin || "",
+    github: source?.github || "",
+    professional_summary: source?.professional_summary || "",
+    skills: Array.isArray(source?.skills) ? source.skills : [],
+    work_experience: Array.isArray(source?.work_experience) ? source.work_experience : [],
+    education: Array.isArray(source?.education) ? source.education : [],
+    projects: Array.isArray(source?.projects) ? source.projects : [],
+  }
+}
+
+function isCompleteProject(proj: ProjectItem): boolean {
+  return Boolean(proj.name?.trim() && proj.description?.trim())
+}
+
+function isCompleteExperience(exp: WorkExperienceItem): boolean {
+  return Boolean(exp.title?.trim() && exp.company?.trim() && exp.duration?.trim())
+}
+
+function isCompleteEducation(edu: EducationItem): boolean {
+  return Boolean(edu.degree?.trim() && edu.institution?.trim() && edu.year?.trim())
+}
+
+function computeCompleteness(snap: SavedProfileSnapshot): {
+  overallPercentage: number
+  sections: ProfileSectionProgress[]
+} {
+  // 1. Personal info: all 4 core fields required for 100%
+  const personalFields = [snap.full_name, snap.email, snap.phone, snap.location]
+  const personalFilled = personalFields.filter((v) => v && v.trim().length > 0).length
+  const personalPct = (personalFilled / personalFields.length) * 100
+
+  // 2. Summary & links: summary + at least one link (LinkedIn, GitHub, or Website)
+  const hasSummary = Boolean(snap.professional_summary?.trim())
+  const hasAnyLink = Boolean(
+    snap.linkedin?.trim() || snap.github?.trim() || snap.website?.trim()
+  )
+  const summaryPct = ((Number(hasSummary) + Number(hasAnyLink)) / 2) * 100
+
+  // 3. Skills: at least 5 skills for 100%
+  const skillsPct = snap.skills.length >= 5 ? 100 : (snap.skills.length / 5) * 100
+
+  // 4. Experience: every entry must have title, company, and duration
+  const expPct =
+    snap.work_experience.length > 0 && snap.work_experience.every(isCompleteExperience)
+      ? 100
+      : 0
+
+  // 5. Education: every entry must have degree, institution, and year
+  const eduPct =
+    snap.education.length > 0 && snap.education.every(isCompleteEducation) ? 100 : 0
+
+  // 6. Projects: every entry must have name and description
+  const projPct =
+    snap.projects.length > 0 && snap.projects.every(isCompleteProject) ? 100 : 0
+
+  const sectionList: ProfileSectionProgress[] = [
+    { id: "personal", label: "Personal info", percentage: personalPct },
+    { id: "summary", label: "Summary & links", percentage: summaryPct },
+    { id: "skills", label: "Skills", percentage: skillsPct },
+    { id: "experience", label: "Experience", percentage: expPct },
+    { id: "education", label: "Education", percentage: eduPct },
+    { id: "projects", label: "Projects", percentage: projPct },
+  ]
+
+  const avg =
+    sectionList.reduce((acc, item) => acc + item.percentage, 0) / sectionList.length
+
+  return { overallPercentage: avg, sections: sectionList }
+}
+
 export default function ProfilePageClient({ initialProfile }: { initialProfile: any }) {
   const router = useRouter()
   const [isSaving, setIsSaving] = React.useState(false)
   const [success, setSuccess] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
 
-  // Personal & Links
-  const [fullName, setFullName] = React.useState(initialProfile.full_name || "")
-  const [email] = React.useState(initialProfile.email || "")
-  const [phone, setPhone] = React.useState(initialProfile.phone || "")
-  const [location, setLocation] = React.useState(initialProfile.location || "")
-  const [website, setWebsite] = React.useState(initialProfile.website || "")
-  const [linkedin, setLinkedin] = React.useState(initialProfile.linkedin || "")
-  const [github, setGithub] = React.useState(initialProfile.github || "")
-  const [summary, setSummary] = React.useState(initialProfile.professional_summary || "")
-
-  // Skills
-  const [skills, setSkills] = React.useState<string[]>(
-    Array.isArray(initialProfile.skills) ? initialProfile.skills : []
+  // Only updates when changes are saved to Supabase
+  const [savedProfile, setSavedProfile] = React.useState<SavedProfileSnapshot>(() =>
+    buildSnapshot(initialProfile)
   )
+
+  // Editable form state
+  const [fullName, setFullName] = React.useState(savedProfile.full_name)
+  const [email] = React.useState(savedProfile.email)
+  const [phone, setPhone] = React.useState(savedProfile.phone)
+  const [location, setLocation] = React.useState(savedProfile.location)
+  const [website, setWebsite] = React.useState(savedProfile.website)
+  const [linkedin, setLinkedin] = React.useState(savedProfile.linkedin)
+  const [github, setGithub] = React.useState(savedProfile.github)
+  const [summary, setSummary] = React.useState(savedProfile.professional_summary)
+
+  const [skills, setSkills] = React.useState<string[]>(savedProfile.skills)
   const [newSkill, setNewSkill] = React.useState("")
 
-  // Work Experience
   const [workExperience, setWorkExperience] = React.useState<WorkExperienceItem[]>(
-    Array.isArray(initialProfile.work_experience) ? initialProfile.work_experience : []
+    savedProfile.work_experience
   )
+  const [education, setEducation] = React.useState<EducationItem[]>(savedProfile.education)
+  const [projects, setProjects] = React.useState<ProjectItem[]>(savedProfile.projects)
 
-  // Education
-  const [education, setEducation] = React.useState<EducationItem[]>(
-    Array.isArray(initialProfile.education) ? initialProfile.education : []
+  const { overallPercentage, sections } = React.useMemo(
+    () => computeCompleteness(savedProfile),
+    [savedProfile]
   )
-
-  // Projects
-  const [projects, setProjects] = React.useState<ProjectItem[]>(
-    Array.isArray(initialProfile.projects) ? initialProfile.projects : []
-  )
-
-  // Dynamic Profile Completeness Calculation
-  const { overallPercentage, sections } = React.useMemo(() => {
-    const personalFields = [fullName, email, phone, location]
-    const personalFilled = personalFields.filter((v) => v && v.trim().length > 0).length
-    const personalPct = (personalFilled / personalFields.length) * 100
-
-    const summaryFields = [summary, linkedin || github || website]
-    const summaryFilled = summaryFields.filter((v) => v && v.trim().length > 0).length
-    const summaryPct = (summaryFilled / summaryFields.length) * 100
-
-    const skillsPct = skills.length >= 5 ? 100 : (skills.length / 5) * 100
-    const expPct = workExperience.length > 0 ? 100 : 0
-    const eduPct = education.length > 0 ? 100 : 0
-    const projPct = projects.length > 0 ? 100 : 0
-
-    const sectionList: ProfileSectionProgress[] = [
-      { id: "personal", label: "Personal info", percentage: personalPct },
-      { id: "summary", label: "Summary & links", percentage: summaryPct },
-      { id: "skills", label: "Skills", percentage: skillsPct },
-      { id: "experience", label: "Experience", percentage: expPct },
-      { id: "education", label: "Education", percentage: eduPct },
-      { id: "projects", label: "Projects", percentage: projPct },
-    ]
-
-    const avg =
-      sectionList.reduce((acc, item) => acc + item.percentage, 0) / sectionList.length
-
-    return { overallPercentage: avg, sections: sectionList }
-  }, [fullName, email, phone, location, summary, linkedin, github, website, skills, workExperience, education, projects])
 
   const handleAddSkill = () => {
     const trimmed = newSkill.trim()
@@ -136,6 +196,20 @@ export default function ProfilePageClient({ initialProfile }: { initialProfile: 
     setSuccess(null)
     setError(null)
 
+    const cleanedExperience = workExperience.filter(
+      (exp) =>
+        exp.title?.trim() ||
+        exp.company?.trim() ||
+        exp.duration?.trim() ||
+        (exp.responsibilities || []).some((r) => r.trim().length > 0)
+    )
+    const cleanedEducation = education.filter(
+      (edu) => edu.degree?.trim() || edu.institution?.trim() || edu.year?.trim()
+    )
+    const cleanedProjects = projects.filter(
+      (proj) => proj.name?.trim() || proj.description?.trim() || proj.link?.trim()
+    )
+
     const fd = new FormData()
     fd.append("full_name", fullName)
     fd.append("phone", phone)
@@ -145,15 +219,32 @@ export default function ProfilePageClient({ initialProfile }: { initialProfile: 
     fd.append("github", github)
     fd.append("professional_summary", summary)
     fd.append("skills_json", JSON.stringify(skills))
-    fd.append("work_experience_json", JSON.stringify(workExperience))
-    fd.append("education_json", JSON.stringify(education))
-    fd.append("projects_json", JSON.stringify(projects))
+    fd.append("work_experience_json", JSON.stringify(cleanedExperience))
+    fd.append("education_json", JSON.stringify(cleanedEducation))
+    fd.append("projects_json", JSON.stringify(cleanedProjects))
 
     try {
       const res = await updateProfileAction(fd)
       if (!res.success) {
         setError(res.error || "Failed to save profile")
       } else {
+        setWorkExperience(cleanedExperience)
+        setEducation(cleanedEducation)
+        setProjects(cleanedProjects)
+        setSavedProfile({
+          full_name: fullName,
+          email,
+          phone,
+          location,
+          website,
+          linkedin,
+          github,
+          professional_summary: summary,
+          skills,
+          work_experience: cleanedExperience,
+          education: cleanedEducation,
+          projects: cleanedProjects,
+        })
         setSuccess("Profile updated successfully!")
         router.refresh()
         setTimeout(() => setSuccess(null), 3000)
@@ -667,4 +758,4 @@ export default function ProfilePageClient({ initialProfile }: { initialProfile: 
       </div>
     </div>
   )
-}
+} 
